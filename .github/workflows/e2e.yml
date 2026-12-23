@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [export, live]
+        target: ${{ fromJSON(github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && '["export","live"]' || '["export"]') }}
     env:
       CI: true
       EXPO_NO_TELEMETRY: 1
