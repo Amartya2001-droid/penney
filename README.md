@@ -33,7 +33,7 @@ Pages settings are managed separately from the workflow.
 - **Pace bar** comparing discretionary spending so far with the target to date
 - **Unplanned essentials** (emergency repairs, going over a fixed budget) lower the daily target
   for the rest of the month without hurting Penney's mood
-- **Daily quote**: one line a day from the AI, with an offline line bank as the fallback
+- **Daily quote**: one line a day from an offline line bank
 - **History**: month summary, day groups, edit/delete with Undo, search in a selected month
   or across all months, and combined category/type filters with matching counts and totals
 - **CSV download (web)**: export exactly the displayed search results for a spreadsheet;
@@ -124,48 +124,18 @@ Run Jest separately with `npm test -- --ci --runInBand`; it remains the unit/sto
 Native share-sheet/document-picker and actual notification delivery remain owner-blocked
 on Amartya's device/simulator verification. Live AI behavior is not covered by this suite.
 
-## AI commentary
+## Commentary and privacy
 
-Penney's daily line can be written by an AI model through the Anthropic Messages API. Without
-configuration, or whenever a call fails or times out (8 s), he uses a built-in offline line bank,
-so the app always works.
+Penney now generates daily commentary entirely on-device from its built-in line bank.
+The prior optional direct cloud provider was removed: mobile and web clients cannot
+securely hold provider credentials, and a public relay is not an authenticated service.
+Legacy AI environment variables are ignored. Remove them from build settings and rotate
+any key previously embedded in a distributed build. The existing prompt builder is only
+a local utility, not a network integration.
 
-**How it behaves**
-
-- One API call per day, plus one more only if Penney's mood changes that day. A failed call is
-  retried once on the next app launch.
-- The prompt includes today's date, mood, pace, the per-day budget left this month, whether an
-  unplanned essential happened recently, and the **last 3 days of discretionary purchases,
-  including their notes** (flattened to one line, at most 60 characters each).
-- Replies are cleaned to 1–2 sentences and at most 140 characters before display.
-- The persona and rules live in `src/constants/persona.ts` and
-  `src/services/penney/buildPenneyPrompt.ts`.
-
-**Configure it**
-
-Copy `.env.example` to `.env` and set one of the following, then restart with
-`npm start -- --clear`:
-
-| Variable                          | Purpose                                                       |
-| --------------------------------- | ------------------------------------------------------------- |
-| `EXPO_PUBLIC_PENNEY_AI_API_KEY`   | Anthropic API key, read directly by the app (quickest)        |
-| `EXPO_PUBLIC_PENNEY_AI_BASE_URL`  | Your own proxy URL; enables AI without any key in the app     |
-| `EXPO_PUBLIC_PENNEY_AI_MODEL`     | Model ID (default in `src/config/aiConfig.ts`)                |
-| `EXPO_PUBLIC_PENNEY_AI_ENABLED`   | `false` forces the offline line bank                          |
-| `PENNEY_AI_*` (same four names)   | Same settings via `app.config.ts` → `extra` (e.g. EAS builds) |
-
-`EXPO_PUBLIC_*` values win over `extra`.
-
-**Before you share a build: use a proxy.** Anything in `EXPO_PUBLIC_*` or `extra` is embedded
-in the app bundle, so anyone with the app can extract the key. For a build other people use,
-leave the key out of the app and run a small server that:
-
-1. accepts `POST /v1/messages` with the JSON body the app sends,
-2. adds the `x-api-key` and `anthropic-version` headers on the server,
-3. forwards the request to `https://api.anthropic.com/v1/messages`, and returns the response.
-
-Then set only `PENNEY_AI_BASE_URL` (or `EXPO_PUBLIC_PENNEY_AI_BASE_URL`) to that server's
-origin. Add rate limiting there, since the endpoint is public.
+Cloud commentary must remain unavailable until a separately authenticated,
+rate-limited service constructs its own prompt, keeps provider credentials server-side,
+and obtains informed opt-in before receiving any financial data.
 
 ## Reminders
 
@@ -291,8 +261,7 @@ palettes (4.5:1 for body text), so a palette change that hurts readability fails
   either replaces your data (after a second tap, with Undo) or adds only the expenses that aren't
   already here, matched by ID or by the same purchase logged at the same moment. Unreadable
   records are skipped and counted. Appearance and reminder settings are never overwritten.
-- The only data that leaves the device is the AI commentary prompt described above, and only
-  when AI is configured.
+- Commentary is generated locally; no provider receives spending notes.
 
 ## Building and releasing
 
@@ -328,15 +297,15 @@ Build numbers are managed remotely and auto-increment on production builds (`eas
 
 - Change `ios.bundleIdentifier` and `android.package` in `app.json` if you want a different ID.
   They can't be changed after the first store release.
-- Write a privacy policy. Both stores require one, and it should mention the AI prompt data.
+- Write a privacy policy. Both stores require one, and it should document the local-only data handling.
 - Fill in App Store privacy labels and the Google Play data-safety form to match.
-- Set up the AI proxy (see above) instead of shipping a key.
+- Keep cloud commentary disabled until a secure, opt-in service exists.
 
 ## Roadmap
 
 - [x] Data model, store, and calculation engine
 - [x] Character dashboard, pace bar, daily quote, Add Expense
-- [x] AI daily commentary with offline fallback
+- [x] Offline daily commentary
 - [x] Demo presets
 - [x] Settings, history with edit/delete, empty states, error handling, tests, release config
 - [x] Dark mode
@@ -348,3 +317,13 @@ Build numbers are managed remotely and auto-increment on production builds (`eas
 ## License
 
 Private. All rights reserved.
+
+### Deployment and verification boundary
+
+Candidate PR builds and browser tests use disposable local data, not the live
+Pages site. The candidate export verifies that synthetic legacy AI credential
+canaries do not appear in any distributed file. A merge to main can trigger
+the separate Pages deployment workflow automatically if Pages is enabled; review
+the candidate checks and approve publication separately before merging. Native
+install and actual physical-device testing plus backup/security review remain
+separate release gates. No live AI provider is needed for testing.
