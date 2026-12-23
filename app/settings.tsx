@@ -11,7 +11,6 @@ import { NoticeBanner } from '../src/components/NoticeBanner';
 import { ReminderSettings } from '../src/components/ReminderSettings';
 import { ScreenHeader } from '../src/components/ScreenHeader';
 import { SegmentedToggle, type SegmentOption } from '../src/components/SegmentedToggle';
-import { aiConfig } from '../src/config/aiConfig';
 import { DEMO_ENABLED } from '../src/config/demoConfig';
 import { radius, spacing, type AppearancePreference } from '../src/constants/theme';
 import { useTodayKey } from '../src/hooks/useTodayKey';
@@ -115,12 +114,10 @@ export default function SettingsScreen() {
         <Section title="Penney's commentary">
           <View style={styles.card}>
             <Text style={styles.cardStrong}>
-              {aiConfig.enabled ? 'AI commentary is on' : 'Using built-in lines'}
+              Using built-in lines
             </Text>
             <Text style={styles.cardText}>
-              {aiConfig.enabled
-                ? `Penney writes one line a day with ${aiConfig.model}. To do that, your last 3 days of discretionary purchases, including their notes, are sent to the AI service. If it can't be reached, he uses his built-in lines.`
-                : 'Penney is using his offline line bank. Nothing leaves this device. AI commentary can be turned on by the app developer.'}
+              Penney uses his offline line bank. Commentary does not send expenses off this device.
             </Text>
           </View>
         </Section>
