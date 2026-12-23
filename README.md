@@ -317,3 +317,13 @@ Build numbers are managed remotely and auto-increment on production builds (`eas
 ## License
 
 Private. All rights reserved.
+
+### Deployment and verification boundary
+
+Candidate PR builds and browser tests use disposable local data, not the live
+Pages site. The candidate export verifies that synthetic legacy AI credential
+canaries do not appear in any distributed file. A merge to main can trigger
+the separate Pages deployment workflow automatically if Pages is enabled; review
+the candidate checks and approve publication separately before merging. Native
+install and actual physical-device testing plus backup/security review remain
+separate release gates. No live AI provider is needed for testing.

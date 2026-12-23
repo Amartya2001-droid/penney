@@ -152,3 +152,33 @@ test('Undo auto-dismiss retains deletion and empty History offers a working Add 
   await button(page, 'Add an expense').click(); await expect(button(page, 'Save expense')).toBeVisible();
   await button(page, 'Cancel').click(); await expect(page.getByRole('dialog')).toBeHidden();
 });
+
+test('local commentary sends no cloud requests and browser profiles stay isolated', async ({ page, browser, baseURL }) => {
+  test.skip(!!process.env.E2E_BASE_URL, 'Candidate security test; live deployment is not part of this check.');
+  const outbound: string[] = [];
+  const origin = new URL(baseURL!).origin;
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin === origin) return route.continue();
+    outbound.push(url.origin);
+    return route.abort();
+  });
+  await restore(page, backup([purchase('private-test', 16, today, 'Synthetic private note')]));
+  await button(page, 'Go to the dashboard').click();
+  await expect.poll(async () => (await state(page)).commentaryLog.some((line: { source: string }) => line.source === 'fallback')).toBe(true);
+  await page.goto('settings');
+  await expect(page.getByText('Using built-in lines', { exact: true })).toBeVisible();
+  await expect(page.getByText('Penney uses his offline line bank.', { exact: false })).toBeVisible();
+  expect(outbound).toEqual([]);
+  const other = await browser.newContext({ baseURL });
+  try {
+    const otherPage = await other.newPage();
+    await otherPage.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await otherPage.goto('./');
+    await expect(otherPage.getByRole('heading', { name: 'Meet Penney', exact: true })).toBeVisible();
+    const stored = await otherPage.evaluate(() => localStorage.getItem('penney-store'));
+    expect(stored ?? '').not.toContain('Synthetic private note');
+  } finally {
+    await other.close();
+  }
+});
