@@ -13,7 +13,10 @@
     },
     "production": {
       "environment": "production",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_PENNEY_DEMO_ENABLED": "false"
+      }
     }
   },
   "submit": {

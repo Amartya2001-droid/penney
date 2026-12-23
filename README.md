@@ -251,6 +251,8 @@ palettes (4.5:1 for body text), so a palette change that hurts readability fails
 
 ## Data and privacy
 
+The user-facing privacy policy is `public/privacy.html` (see Building and releasing).
+
 - Budget, category limits, expenses, quotes, and reminder settings are stored locally with
   AsyncStorage (browser storage on web). There's no account and no server.
 - Saved data is validated when the app loads. Unreadable records are skipped and the user is
@@ -290,6 +292,9 @@ eas build --profile production --platform all     # store builds
 eas submit --platform ios                         # or android
 ```
 
+The `production` profile sets `EXPO_PUBLIC_PENNEY_DEMO_ENABLED=false`, so store builds hide
+the demo presets. Preview builds keep them for testing.
+
 Build numbers are managed remotely and auto-increment on production builds (`eas.json`). Bump
 `version` in `app.json` for each user-facing release.
 
@@ -297,7 +302,9 @@ Build numbers are managed remotely and auto-increment on production builds (`eas
 
 - Change `ios.bundleIdentifier` and `android.package` in `app.json` if you want a different ID.
   They can't be changed after the first store release.
-- Write a privacy policy. Both stores require one, and it should document the local-only data handling.
+- Privacy policy: `public/privacy.html`, published with the web build at
+  https://amartya2001-droid.github.io/penney/privacy.html once this branch is merged and the
+  Pages deploy succeeds. Update its date when the data handling changes.
 - Fill in App Store privacy labels and the Google Play data-safety form to match.
 - Keep cloud commentary disabled until a secure, opt-in service exists.
 
